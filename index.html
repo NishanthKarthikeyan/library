@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Library Management (HTML/CSS/JS)</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --accent:#7dd3fc; --muted:#94a3b8;
+    --glass: rgba(255,255,255,0.03);
+    --success:#10b981; --danger:#ef4444;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family:Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:linear-gradient(180deg,#071021 0%, #07162a 100%);
+    color:#e6eef8;
+    padding:24px;
+    min-height:100vh;
+  }
+  .wrap{
+    max-width:1100px;margin:0 auto;
+  }
+  header{
+    display:flex;gap:16px;align-items:center;justify-content:space-between;margin-bottom:18px;
+  }
+  .brand{display:flex;gap:14px;align-items:center}
+  .logo{
+    width:52px;height:52px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#60a5fa);
+    display:grid;place-items:center;font-weight:700;color:#062024;font-size:20px;
+    box-shadow:0 6px 30px rgba(8,18,40,0.6);
+  }
+  h1{margin:0;font-size:20px}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+  .controls{display:flex;gap:10px;align-items:center}
+  button, .btn{
+    background:var(--glass);border:1px solid rgba(255,255,255,0.05);padding:8px 12px;border-radius:10px;color:inherit;
+    cursor:pointer;font-size:14px;
+  }
+  button.primary{background:linear-gradient(90deg,var(--accent),#60a5fa);color:#042233;border:none}
+  .panel{
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.03);
+    padding:18px;border-radius:var(--radius);box-shadow: 0 8px 30px rgba(2,6,23,0.6);
+  }
+  .grid{display:grid;grid-template-columns:1fr 420px;gap:18px}
+  @media (max-width:920px){ .grid{grid-template-columns:1fr;} .controls{flex-wrap:wrap} }
+  form .row{display:flex;gap:10px;margin-bottom:10px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+  input[type="text"], input[type="number"], textarea, select {
+    width:100%;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.03);
+    background:transparent;color:inherit;font-size:14px;
+  }
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{padding:10px;text-align:left;border-bottom:1px dashed rgba(255,255,255,0.03);font-size:14px}
+  th{color:var(--muted);font-weight:600}
+  .small{font-size:13px;color:var(--muted)}
+  .actions{display:flex;gap:6px}
+  .chip{display:inline-block;padding:6px 8px;border-radius:999px;font-size:12px;background:rgba(255,255,255,0.02);}
+  .status-0{color:var(--danger)}
+  .status-1{color:var(--success)}
+  footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+  .searchbar{display:flex;gap:8px;align-items:center}
+  .toolbar{display:flex;gap:8px;align-items:center}
+  .muted{color:var(--muted);font-size:13px}
+  .btn-ghost{background:transparent;border:1px dashed rgba(255,255,255,0.03);}
+  .table-wrap{max-height:520px;overflow:auto;margin-top:8px;padding-right:6px}
+  .notice{padding:10px;border-radius:8px;background:linear-gradient(180deg, rgba(125,211,252,0.06), transparent);color:var(--accent);margin-bottom:12px}
+  .flex-col{display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <div class="logo">LIB</div>
+      <div>
+        <h1>Library Manager (local)</h1>
+        <p class="lead">Pure HTML/CSS/JS — stores everything in <code>localStorage</code>.</p>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="searchbar">
+        <input id="q" placeholder="Search by title, author, ISBN..." style="min-width:260px;padding:8px;border-radius:10px;background:transparent;border:1px solid rgba(255,255,255,0.03);color:inherit" />
+        <button class="btn" id="clearSearch">Clear</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <div>
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <div>
+            <strong>Books Collection</strong><div class="small muted">Total books: <span id="totalBooks">0</span> — Unique titles: <span id="uniqueTitles">0</span></div>
+          </div>
+          <div class="toolbar">
+            <button id="exportBtn" class="btn">Export JSON</button>
+            <button id="importBtn" class="btn">Import JSON</button>
+            <input id="fileInput" type="file" accept="application/json" style="display:none" />
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table id="booksTable">
+            <thead>
+              <tr>
+                <th>Title</th><th>Author</th><th>ISBN</th><th>Available</th><th class="small">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="booksTbody">
+              <!-- rows go here -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div style="height:14px"></div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Activity Log</strong>
+          <div class="small muted">Latest actions</div>
+        </div>
+        <div id="log" style="margin-top:8px;max-height:160px;overflow:auto;padding-top:8px"></div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel">
+        <strong>Add / Edit Book</strong>
+        <p class="small muted">Enter details and click Add Book. Click an existing book's Edit to prefill.</p>
+
+        <form id="bookForm" style="margin-top:10px">
+          <label>Title</label>
+          <input id="title" type="text" required />
+          <label>Author</label>
+          <input id="author" type="text" required />
+          <label>ISBN</label>
+          <input id="isbn" type="text" />
+          <label>Total Copies</label>
+          <input id="copies" type="number" min="1" value="1" required />
+          <div style="display:flex;gap:8px;margin-top:12px">
+            <button class="primary" id="saveBtn" type="submit">Add Book</button>
+            <button id="resetBtn" type="button" class="btn">Reset</button>
+          </div>
+          <input type="hidden" id="editingId" />
+        </form>
+
+        <div style="height:12px"></div>
+        <div class="notice">
+          Tip: This is a local demo. To keep your data safe, export a JSON backup regularly.
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button id="clearAll" class="btn btn-ghost">Clear All Data</button>
+          <button id="seedBtn" class="btn">Seed Sample</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    Built with ❤️ — Local-only demo using localStorage. Want CSV export or user accounts? I can add that.
+  </footer>
+</div>
+
+<script>
+/* Simple Library Manager using localStorage
+   Data model:
+   books = [
+     { id, title, author, isbn, totalCopies, availableCopies, createdAt, updatedAt }
+   ]
+   logs = [ { ts, text } ]
+*/
+
+const STORE_KEY = 'lib_books_v1';
+const LOG_KEY = 'lib_log_v1';
+
+function uid(){ return 'b'+Math.random().toString(36).slice(2,9) }
+
+function readBooks(){ try { return JSON.parse(localStorage.getItem(STORE_KEY) || '[]') } catch(e){ return [] } }
+function writeBooks(b){ localStorage.setItem(STORE_KEY, JSON.stringify(b)) }
+function readLogs(){ try { return JSON.parse(localStorage.getItem(LOG_KEY) || '[]') } catch(e){ return [] } }
+function writeLogs(l){ localStorage.setItem(LOG_KEY, JSON.stringify(l)) }
+function addLog(txt){
+  const logs = readLogs();
+  logs.unshift({ ts: new Date().toISOString(), text: txt });
+  writeLogs(logs.slice(0,200));
+  renderLog();
+}
+
+const els = {
+  booksTbody: document.getElementById('booksTbody'),
+  totalBooks: document.getElementById('totalBooks'),
+  uniqueTitles: document.getElementById('uniqueTitles'),
+  bookForm: document.getElementById('bookForm'),
+  title: document.getElementById('title'),
+  author: document.getElementById('author'),
+  isbn: document.getElementById('isbn'),
+  copies: document.getElementById('copies'),
+  editingId: document.getElementById('editingId'),
+  saveBtn: document.getElementById('saveBtn'),
+  resetBtn: document.getElementById('resetBtn'),
+  seedBtn: document.getElementById('seedBtn'),
+  clearAll: document.getElementById('clearAll'),
+  q: document.getElementById('q'),
+  clearSearch: document.getElementById('clearSearch'),
+  exportBtn: document.getElementById('exportBtn'),
+  importBtn: document.getElementById('importBtn'),
+  fileInput: document.getElementById('fileInput'),
+  log: document.getElementById('log'),
+};
+
+function render(){
+  const q = els.q.value.trim().toLowerCase();
+  const books = readBooks();
+  const filtered = books.filter(b=>{
+    if(!q) return true;
+    return (
+      (b.title||'').toLowerCase().includes(q) ||
+      (b.author||'').toLowerCase().includes(q) ||
+      (b.isbn||'').toLowerCase().includes(q)
+    );
+  });
+  // sort by title then author
+  filtered.sort((a,b)=> (a.title||'').localeCompare(b.title||'') || (a.author||'').localeCompare(b.author||''));
+
+  els.booksTbody.innerHTML = filtered.map(b=>{
+    const avail = b.availableCopies ?? b.totalCopies;
+    const availHtml = `<span class="chip ${avail>0? 'status-1' : 'status-0'}">${avail} / ${b.totalCopies}</span>`;
+    return `<tr data-id="${b.id}">
+      <td><strong>${escapeHtml(b.title)}</strong><div class="small muted">${escapeHtml(b.author)}</div></td>
+      <td class="small">${escapeHtml(b.author)}</td>
+      <td class="small">${escapeHtml(b.isbn||'-')}</td>
+      <td>${availHtml}</td>
+      <td class="small">
+        <div class="actions">
+          <button class="btn" onclick="borrow('${b.id}')">Borrow</button>
+          <button class="btn" onclick="returnBook('${b.id}')">Return</button>
+          <button class="btn" onclick="editBook('${b.id}')">Edit</button>
+          <button class="btn" onclick="deleteBook('${b.id}')">Delete</button>
+        </div>
+      </td>
+    </tr>`
+  }).join('');
+
+  const total = books.reduce((s,b)=> s + (b.totalCopies||0), 0);
+  els.totalBooks.textContent = total;
+  els.uniqueTitles.textContent = books.length;
+}
+
+function renderLog(){
+  const logs = readLogs();
+  els.log.innerHTML = logs.slice(0,80).map(l=> {
+    const t = new Date(l.ts).toLocaleString();
+    return `<div style="padding:8px;border-bottom:1px dashed rgba(255,255,255,0.03)"><div style="font-size:13px">${escapeHtml(l.text)}</div><div class="small muted">${t}</div></div>`;
+  }).join('');
+}
+
+function escapeHtml(s=''){ return String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;') }
+
+function saveFromForm(e){
+  if(e) e.preventDefault();
+  const id = els.editingId.value;
+  const title = els.title.value.trim();
+  const author = els.author.value.trim();
+  const isbn = els.isbn.value.trim();
+  let copies = parseInt(els.copies.value)||1;
+  if(!title || !author){ alert('Please provide title and author'); return; }
+
+  const books = readBooks();
+  if(id){
+    // update
+    const idx = books.findIndex(x=>x.id===id);
+    if(idx===-1){ alert('Book not found'); return; }
+    const target = books[idx];
+    // adjust availableCopies proportionally if total changed
+    const prevTotal = target.totalCopies || 0;
+    const prevAvail = target.availableCopies ?? prevTotal;
+    const diff = copies - prevTotal;
+    const newAvail = Math.max(0, (prevAvail + diff));
+    target.title = title; target.author = author; target.isbn = isbn;
+    target.totalCopies = copies; target.availableCopies = newAvail;
+    target.updatedAt = new Date().toISOString();
+    books[idx] = target;
+    writeBooks(books);
+    addLog(`Updated book "${title}"`);
+    resetForm();
+    render();
+    return;
+  }
+
+  // new
+  const newBook = {
+    id: uid(),
+    title, author, isbn,
+    totalCopies: copies,
+    availableCopies: copies,
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
+  };
+  books.push(newBook);
+  writeBooks(books);
+  addLog(`Added book "${title}" (${copies} copies)`);
+  resetForm();
+  render();
+}
+
+function editBook(id){
+  const books = readBooks();
+  const b = books.find(x=>x.id===id);
+  if(!b) return alert('Not found');
+  els.title.value = b.title;
+  els.author.value = b.author;
+  els.isbn.value = b.isbn || '';
+  els.copies.value = b.totalCopies || 1;
+  els.editingId.value = b.id;
+  els.saveBtn.textContent = 'Save Changes';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function resetForm(){
+  els.bookForm.reset();
+  els.editingId.value = '';
+  els.saveBtn.textContent = 'Add Book';
+}
+
+function deleteBook(id){
+  if(!confirm('Delete this book permanently?')) return;
+  const books = readBooks();
+  const idx = books.findIndex(x=>x.id===id);
+  if(idx===-1) return alert('Book not found');
+  const title = books[idx].title;
+  books.splice(idx,1);
+  writeBooks(books);
+  addLog(`Deleted "${title}"`);
+  render();
+}
+
+function borrow(id){
+  const books = readBooks();
+  const b = books.find(x=>x.id===id);
+  if(!b) return;
+  if((b.availableCopies ?? b.totalCopies) <= 0){ alert('No copies available'); return; }
+  b.availableCopies = (b.availableCopies ?? b.totalCopies) - 1;
+  b.updatedAt = new Date().toISOString();
+  writeBooks(books);
+  addLog(`Borrowed "${b.title}" — remaining ${b.availableCopies}`);
+  render();
+}
+
+function returnBook(id){
+  const books = readBooks();
+  const b = books.find(x=>x.id===id);
+  if(!b) return;
+  if((b.availableCopies ?? b.totalCopies) >= (b.totalCopies||0)){ alert('All copies already in library'); return; }
+  b.availableCopies = (b.availableCopies ?? b.totalCopies) + 1;
+  b.updatedAt = new Date().toISOString();
+  writeBooks(books);
+  addLog(`Returned "${b.title}" — available ${b.availableCopies}`);
+  render();
+}
+
+// export/import
+function exportJSON(){
+  const payload = {
+    books: readBooks(),
+    logs: readLogs(),
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'library-backup.json';
+  document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+}
+
+function importJSON(file){
+  const reader = new FileReader();
+  reader.onload = function(e){
+    try{
+      const json = JSON.parse(e.target.result);
+      if(json.books && Array.isArray(json.books)){
+        writeBooks(json.books);
+      }
+      if(json.logs && Array.isArray(json.logs)){
+        writeLogs(json.logs);
+      }
+      addLog('Imported data from JSON file');
+      render(); renderLog();
+      alert('Import complete');
+    }catch(err){
+      alert('Invalid JSON file');
+    }
+  }
+  reader.readAsText(file);
+}
+
+function clearAll(){
+  if(!confirm('This will remove ALL data stored locally. Continue?')) return;
+  localStorage.removeItem(STORE_KEY);
+  localStorage.removeItem(LOG_KEY);
+  addLog('Cleared all data');
+  render(); renderLog();
+}
+
+function seedSample(){
+  const sample = [
+    { id: uid(), title:'To Kill a Mockingbird', author:'Harper Lee', isbn:'9780061120084', totalCopies:3, availableCopies:3, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() },
+    { id: uid(), title:'1984', author:'George Orwell', isbn:'9780451524935', totalCopies:4, availableCopies:4, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() },
+    { id: uid(), title:'The Alchemist', author:'Paulo Coelho', isbn:'9780062315007', totalCopies:2, availableCopies:2, createdAt:new Date().toISOString(), updatedAt:new Date().toISOString() }
+  ];
+  writeBooks(sample);
+  writeLogs([{ ts:new Date().toISOString(), text:'Seeded sample books' }]);
+  render(); renderLog();
+}
+
+els.bookForm.addEventListener('submit', saveFromForm);
+els.resetBtn.addEventListener('click', resetForm);
+els.seedBtn.addEventListener('click', seedSample);
+els.clearAll.addEventListener('click', clearAll);
+els.q.addEventListener('input', render);
+els.clearSearch.addEventListener('click', ()=>{ els.q.value=''; render(); });
+els.exportBtn.addEventListener('click', exportJSON);
+els.importBtn.addEventListener('click', ()=>els.fileInput.click());
+els.fileInput.addEventListener('change', (ev)=>{
+  const f = ev.target.files[0];
+  if(!f) return;
+  importJSON(f);
+  ev.target.value = '';
+});
+
+// initial render
+render(); renderLog();
+
+</script>
+</body>
+</html>
